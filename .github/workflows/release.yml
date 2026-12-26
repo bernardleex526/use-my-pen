@@ -1,0 +1,277 @@
+name: Release Multi-Platform Bundles
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag name for draft release (e.g. v0.1.0)"
+        required: false
+        default: "v0.1.0-manual"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUST_BACKTRACE: "1"
+
+jobs:
+  verify:
+    name: Verify Frontend & Rust Core
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile || pnpm install
+
+      - name: Type-check and test frontend
+        run: |
+          pnpm typecheck
+          pnpm test
+
+      - name: Run pen_core Rust unit tests
+        run: cargo test --manifest-path src-tauri/crates/pen_core/Cargo.toml
+
+  build-desktop:
+    name: Build Desktop (${{ matrix.label }})
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows
+            os: windows-latest
+            artifact_name: use-my-pen-windows
+          - label: macOS
+            os: macos-latest
+            artifact_name: use-my-pen-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pnpm
+        shell: bash
+        run: npm install -g pnpm
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile || pnpm install
+
+      - name: Ensure Tauri 2 CLI is available
+        shell: bash
+        run: |
+          if ! pnpm exec tauri --version >/dev/null 2>&1; then
+            npm install -g @tauri-apps/cli@^2
+          fi
+
+      - name: Build Tauri 2 desktop bundles
+        shell: bash
+        run: pnpm tauri build
+
+      - name: Collect desktop installer artifacts
+        shell: bash
+        run: |
+          mkdir -p dist-release
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            find src-tauri/target/release/bundle -type f \( -name "*.msi" -o -name "*.exe" \) -exec cp {} dist-release/ \;
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            find src-tauri/target/release/bundle -type f -name "*.dmg" -exec cp {} dist-release/ \;
+          fi
+          ls -lh dist-release/
+
+      - name: Upload desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist-release/*
+          if-no-files-found: error
+
+  build-android:
+    name: Build Android (.apk)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 34, Build-Tools & NDK 26
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/26.3.11579264" >> "$GITHUB_ENV"
+
+      - name: Install Rust stable toolchain with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile || pnpm install
+
+      - name: Ensure Tauri 2 CLI is available
+        run: |
+          if ! pnpm exec tauri --version >/dev/null 2>&1; then
+            npm install -g @tauri-apps/cli@^2
+          fi
+
+      - name: Initialize Tauri Android project
+        run: |
+          if [ ! -d "src-tauri/gen/android" ]; then
+            pnpm tauri android init --ci
+          fi
+
+      - name: Build Android APK (arm64)
+        run: pnpm tauri android build --apk --target aarch64
+
+      - name: Align and sign APK for device installation
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p dist-release
+          BUILD_TOOLS="${ANDROID_HOME}/build-tools/34.0.0"
+          RAW_APK="$(find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk" | head -n 1)"
+          if [ -z "$RAW_APK" ]; then
+            echo "Error: No APK produced by tauri android build" >&2
+            exit 1
+          fi
+
+          "${BUILD_TOOLS}/zipalign" -f -v -p 4 "$RAW_APK" dist-release/aligned.apk >/dev/null
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
+            "${BUILD_TOOLS}/apksigner" sign \
+              --ks release.keystore \
+              --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
+              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+              --key-pass "pass:${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" \
+              --out dist-release/use-my-pen-android-arm64.apk \
+              dist-release/aligned.apk
+            rm -f release.keystore
+          else
+            echo "Notice: ANDROID_KEYSTORE_BASE64 not set; signing with ephemeral personal sideload key."
+            keytool -genkeypair -v \
+              -keystore ephemeral.keystore \
+              -alias usemypen \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 3650 \
+              -storepass android \
+              -keypass android \
+              -dname "CN=use-my-pen, OU=Personal, O=use-my-pen, L=Studio, S=Studio, C=CN"
+            "${BUILD_TOOLS}/apksigner" sign \
+              --ks ephemeral.keystore \
+              --ks-pass pass:android \
+              --ks-key-alias usemypen \
+              --key-pass pass:android \
+              --out dist-release/use-my-pen-android-arm64-sideload.apk \
+              dist-release/aligned.apk
+            rm -f ephemeral.keystore
+          fi
+
+          rm -f dist-release/aligned.apk dist-release/*.idsig
+          ls -lh dist-release/
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: use-my-pen-android
+          path: dist-release/*.apk
+          if-no-files-found: error
+
+  publish-release:
+    name: Create Draft GitHub Release
+    needs: [build-desktop, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.release_tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          ls -lh release-artifacts/
+
+      - name: Upload bundles to Draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "use-my-pen ${{ steps.meta.outputs.tag }}"
+          draft: true
+          generate_release_notes: true
+          files: release-artifacts/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

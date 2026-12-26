@@ -1,0 +1,766 @@
+@import "tailwindcss";
+
+/* -------------------------------------------------------------------------- */
+/*  Global Reset & Full-Viewport Native Shell                                 */
+/* -------------------------------------------------------------------------- */
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  v2 Apple Frosted Glass & Paper-and-Ink Design Tokens                      */
+/* -------------------------------------------------------------------------- */
+
+#app-shell {
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-bouncy: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  background: var(--window-bg);
+  transition: background-color 320ms var(--ease-spring), color 260ms ease;
+}
+
+#app-shell[data-theme="paper"] {
+  --ambient-bg: radial-gradient(1200px 680px at 18% 0%, #EFE9DF 0%, #E7E1D7 48%, #DED7CB 100%);
+  --window-bg: #FAF8F3;
+  --paper-bg: #FAF8F3;
+  --sidebar-bg: rgba(241, 236, 227, 0.68);
+  --sidebar-row-hover: rgba(34, 32, 29, 0.042);
+  --sidebar-row-active: rgba(34, 32, 29, 0.072);
+  --inspector-bg: rgba(248, 245, 239, 0.72);
+  --glass-bg: rgba(252, 250, 246, 0.76);
+  --glass-strong-bg: rgba(253, 251, 248, 0.88);
+  --glass-border: rgba(34, 32, 29, 0.085);
+  --glass-border-rim: rgba(255, 255, 255, 0.78);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 0 0 0.5px rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 16px 40px -12px rgba(32, 27, 20, 0.16), 0 2px 8px rgba(32, 27, 20, 0.055);
+  --window-shadow: 0 30px 80px -24px rgba(30, 25, 18, 0.24), 0 4px 16px rgba(30, 25, 18, 0.06);
+  --seg-track: rgba(34, 32, 29, 0.055);
+  --seg-thumb: rgba(255, 255, 255, 0.92);
+  --seg-thumb-shadow: 0 1px 3px rgba(30, 25, 18, 0.12), 0 0 0 0.5px rgba(30, 25, 18, 0.04);
+  --ink: #22201D;
+  --ink-2: #5D574E;
+  --ink-3: #8D8579;
+  --ink-inv: #FAF8F3;
+  --hairline: rgba(34, 32, 29, 0.08);
+  --hairline-strong: rgba(34, 32, 29, 0.14);
+  --vermilion: #B53B2B;
+  --vermilion-soft: rgba(181, 59, 43, 0.085);
+  --vermilion-line: rgba(181, 59, 43, 0.62);
+  --sage: #38584B;
+  --sage-soft: rgba(56, 88, 75, 0.10);
+  --scrim: rgba(30, 26, 20, 0.16);
+  --paper-fade-top: linear-gradient(180deg, rgba(250, 248, 243, 0.94) 0%, rgba(250, 248, 243, 0.64) 55%, rgba(250, 248, 243, 0) 100%);
+  --paper-fade-bottom: linear-gradient(0deg, rgba(250, 248, 243, 0.94) 0%, rgba(250, 248, 243, 0.56) 55%, rgba(250, 248, 243, 0) 100%);
+  --grain-dot: rgba(96, 84, 68, 0.032);
+  --input-bg: rgba(34, 32, 29, 0.035);
+  color-scheme: light;
+}
+
+#app-shell[data-theme="charcoal"] {
+  --ambient-bg: radial-gradient(1100px 640px at 22% 0%, #1C1A17 0%, #12110F 55%, #0B0A09 100%);
+  --window-bg: #191816;
+  --paper-bg: #191816;
+  --sidebar-bg: rgba(29, 27, 24, 0.72);
+  --sidebar-row-hover: rgba(255, 250, 240, 0.048);
+  --sidebar-row-active: rgba(255, 250, 240, 0.09);
+  --inspector-bg: rgba(26, 24, 21, 0.76);
+  --glass-bg: rgba(36, 33, 29, 0.74);
+  --glass-strong-bg: rgba(41, 38, 33, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-border-rim: rgba(255, 255, 255, 0.11);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 0 0 0.5px rgba(255, 255, 255, 0.05);
+  --glass-shadow: 0 22px 52px -12px rgba(0, 0, 0, 0.65), 0 2px 10px rgba(0, 0, 0, 0.35);
+  --window-shadow: 0 36px 90px -20px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --seg-track: rgba(255, 255, 255, 0.065);
+  --seg-thumb: rgba(255, 250, 242, 0.14);
+  --seg-thumb-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.18), 0 1px 4px rgba(0, 0, 0, 0.4);
+  --ink: #E5E0D7;
+  --ink-2: #ACA497;
+  --ink-3: #7A7368;
+  --ink-inv: #191816;
+  --hairline: rgba(255, 250, 240, 0.075);
+  --hairline-strong: rgba(255, 250, 240, 0.14);
+  --vermilion: #DE614E;
+  --vermilion-soft: rgba(222, 97, 78, 0.13);
+  --vermilion-line: rgba(222, 97, 78, 0.68);
+  --sage: #8FA99C;
+  --sage-soft: rgba(143, 169, 156, 0.14);
+  --scrim: rgba(0, 0, 0, 0.46);
+  --paper-fade-top: linear-gradient(180deg, rgba(25, 24, 22, 0.94) 0%, rgba(25, 24, 22, 0.58) 58%, rgba(25, 24, 22, 0) 100%);
+  --paper-fade-bottom: linear-gradient(0deg, rgba(25, 24, 22, 0.94) 0%, rgba(25, 24, 22, 0.52) 55%, rgba(25, 24, 22, 0) 100%);
+  --grain-dot: rgba(255, 244, 226, 0.022);
+  --input-bg: rgba(255, 250, 240, 0.045);
+  color-scheme: dark;
+}
+
+/* Typography helpers */
+#app-shell[data-font="serif"] .m-font {
+  font-family: var(--font-serif);
+}
+
+#app-shell[data-font="sans"] .m-font {
+  font-family: var(--font-sans);
+}
+
+.serif-face {
+  font-family: var(--font-serif);
+}
+
+.mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ink {
+  color: var(--ink);
+}
+
+.ink-2 {
+  color: var(--ink-2);
+}
+
+.ink-3 {
+  color: var(--ink-3);
+}
+
+.ink-vermilion {
+  color: var(--vermilion);
+}
+
+.ink-sage {
+  color: var(--sage);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Authentic Frosted Glass Surfaces & Warm Paper Canvas                      */
+/* -------------------------------------------------------------------------- */
+
+.glass-pill {
+  background: var(--glass-bg);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+}
+
+.glass-popover {
+  background: var(--glass-strong-bg);
+  backdrop-filter: blur(36px) saturate(195%);
+  -webkit-backdrop-filter: blur(36px) saturate(195%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+}
+
+.glass-pane-left {
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(30px) saturate(175%);
+  -webkit-backdrop-filter: blur(30px) saturate(175%);
+}
+
+.glass-pane-right {
+  background: var(--inspector-bg);
+  backdrop-filter: blur(30px) saturate(175%);
+  -webkit-backdrop-filter: blur(30px) saturate(175%);
+}
+
+.paper-canvas {
+  background-color: var(--paper-bg);
+  background-image: radial-gradient(var(--grain-dot) 0.9px, transparent 0);
+  background-size: 20px 20px;
+}
+
+/* Subtle edge fade masks under floating glass chrome */
+.edge-fade-top {
+  background: var(--paper-fade-top);
+}
+
+.edge-fade-bottom {
+  background: var(--paper-fade-bottom);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Smooth Animated Desktop Drawers & Mobile Depth-Scaling Sheets             */
+/* -------------------------------------------------------------------------- */
+
+.drawer-left-desktop {
+  width: 248px;
+  opacity: 1;
+  border-right: 1px solid var(--hairline);
+  overflow: hidden;
+  transition: width 340ms var(--ease-spring), opacity 220ms ease, border-color 220ms ease;
+}
+
+.drawer-left-desktop.is-closed {
+  width: 0;
+  opacity: 0;
+  border-right-color: transparent;
+  pointer-events: none;
+}
+
+.drawer-right-desktop {
+  width: 336px;
+  opacity: 1;
+  border-left: 1px solid var(--hairline);
+  overflow: hidden;
+  transition: width 340ms var(--ease-spring), opacity 220ms ease, border-color 220ms ease;
+}
+
+.drawer-right-desktop.is-closed {
+  width: 0;
+  opacity: 0;
+  border-left-color: transparent;
+  pointer-events: none;
+}
+
+.split-outline-desktop {
+  width: 268px;
+  opacity: 1;
+  border-right: 1px solid var(--hairline);
+  overflow: hidden;
+  transition: width 340ms var(--ease-spring), opacity 220ms ease, border-color 220ms ease;
+}
+
+.split-outline-desktop.is-closed {
+  width: 0;
+  opacity: 0;
+  border-right-color: transparent;
+  pointer-events: none;
+}
+
+.drawer-left-mobile {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 274px;
+  max-width: 84vw;
+  z-index: 30;
+  border-right: 1px solid var(--hairline);
+  transition: transform 380ms var(--ease-spring), box-shadow 320ms ease;
+}
+
+.drawer-left-mobile.is-open {
+  transform: translateX(0);
+  box-shadow: var(--glass-shadow);
+}
+
+.drawer-left-mobile.is-closed {
+  transform: translateX(-104%);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.drawer-right-mobile {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 74%;
+  max-height: 82vh;
+  z-index: 30;
+  border-top-left-radius: 26px;
+  border-top-right-radius: 26px;
+  border-top: 1px solid var(--glass-border);
+  transition: transform 420ms var(--ease-spring);
+}
+
+.drawer-right-mobile.is-open {
+  transform: translateY(0);
+}
+
+.drawer-right-mobile.is-closed {
+  transform: translateY(105%);
+  pointer-events: none;
+}
+
+/* Mobile depth scaling (Apple sheet presentation feel) */
+#canvas-stage {
+  transform-origin: center top;
+  transition: transform 420ms var(--ease-spring), border-radius 420ms var(--ease-spring), filter 320ms ease;
+}
+
+#canvas-stage.is-receded {
+  transform: scale(0.958) translateY(8px);
+  border-radius: 18px;
+  filter: brightness(0.95);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Sliding Pill Segmented Control                                            */
+/* -------------------------------------------------------------------------- */
+
+.seg-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px;
+  border-radius: 9999px;
+  background: var(--seg-track);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.seg-thumb {
+  position: absolute;
+  top: 2.5px;
+  bottom: 2.5px;
+  left: 0;
+  border-radius: 9999px;
+  background: var(--seg-thumb);
+  box-shadow: var(--seg-thumb-shadow);
+  transition: transform 320ms var(--ease-bouncy), width 320ms var(--ease-bouncy), opacity 160ms ease;
+  pointer-events: none;
+}
+
+.seg-btn {
+  position: relative;
+  z-index: 1;
+  padding: 4px 11px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--ink-3);
+  border-radius: 9999px;
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: color 200ms ease;
+}
+
+.seg-btn:hover {
+  color: var(--ink-2);
+}
+
+.seg-btn.is-active {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Tactile Buttons & Sidebar Rows                                            */
+/* -------------------------------------------------------------------------- */
+
+.tactile {
+  cursor: pointer;
+  transition: transform 160ms var(--ease-spring), background-color 180ms ease, color 180ms ease, opacity 200ms ease;
+}
+
+.tactile:active {
+  transform: scale(0.965);
+}
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--ink-2);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-spring);
+}
+
+.icon-btn:hover {
+  background: var(--sidebar-row-hover);
+  color: var(--ink);
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-btn.is-active {
+  background: var(--sidebar-row-active);
+  color: var(--ink);
+}
+
+.sidebar-row {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6.5px 10px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: background-color 160ms ease, color 160ms ease, transform 140ms var(--ease-spring);
+}
+
+.sidebar-row:hover {
+  background: var(--sidebar-row-hover);
+  color: var(--ink);
+}
+
+.sidebar-row:active {
+  transform: scale(0.985);
+}
+
+.sidebar-row.is-active {
+  background: var(--sidebar-row-active);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  TipTap / ProseMirror Chinese Literary Typography & Red-Pen Decorations    */
+/* -------------------------------------------------------------------------- */
+
+.prose-body .ProseMirror {
+  outline: none;
+  min-height: 50vh;
+  caret-color: var(--vermilion);
+}
+
+.prose-body .ProseMirror p {
+  text-indent: 2em;
+  line-height: 1.98;
+  margin-top: 0;
+  margin-bottom: 0.85em;
+  font-size: 17.5px;
+  letter-spacing: 0.018em;
+  color: var(--ink);
+  outline: none;
+  word-break: break-word;
+  transition: opacity 220ms ease;
+}
+
+#app-shell[data-device="mobile"] .prose-body .ProseMirror p {
+  font-size: 16.5px;
+  line-height: 1.92;
+}
+
+.prose-body .ProseMirror p strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prose-body .ProseMirror p em {
+  font-style: italic;
+}
+
+/* Placeholder on empty document */
+.prose-body .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--ink-3);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  text-indent: 2em;
+}
+
+/* Calm centered Chinese literary scene break (*** -> hr) */
+.prose-body .ProseMirror hr {
+  border: none;
+  margin: 1.8em 0;
+  height: auto;
+  text-align: center;
+  user-select: none;
+  cursor: default;
+  background: transparent;
+}
+
+.prose-body .ProseMirror hr::after {
+  content: "·　·　·";
+  display: block;
+  text-indent: 0;
+  color: var(--ink-3);
+  letter-spacing: 0.7em;
+  padding-left: 0.7em;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.prose-body .ProseMirror hr.ProseMirror-selectednode::after {
+  color: var(--vermilion);
+}
+
+/* Selection tint in paper & charcoal */
+.prose-body .ProseMirror ::selection {
+  background: var(--vermilion-soft);
+}
+
+/* Newly inserted paragraph gentle vermilion ink-settle wash */
+@keyframes ink-settle {
+  0% {
+    background-color: var(--vermilion-soft);
+    opacity: 0.48;
+    transform: translateY(4px);
+  }
+  35% {
+    background-color: var(--vermilion-soft);
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    background-color: transparent;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.prose-body .ProseMirror p.just-inserted {
+  border-radius: 6px;
+  animation: ink-settle 1600ms var(--ease-spring) forwards;
+}
+
+/* Red-pen inline annotation underline */
+.red-mark {
+  border-bottom: 1.5px dotted var(--vermilion-line);
+  border-radius: 2px;
+  cursor: pointer;
+  padding-bottom: 1px;
+  transition: background-color 220ms ease, border-color 240ms ease;
+}
+
+.red-mark:hover {
+  background-color: var(--vermilion-soft);
+}
+
+.red-mark.is-active {
+  background-color: var(--vermilion-soft);
+  border-bottom: 1.5px solid var(--vermilion);
+}
+
+.prose-body.clean-paper .red-mark {
+  border-bottom-color: transparent;
+  background-color: transparent;
+  cursor: text;
+}
+
+.red-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--vermilion);
+  vertical-align: super;
+  display: inline-block;
+  margin-left: 1px;
+  margin-right: 1px;
+  transform: scale(0.76) translateY(-1px);
+  transform-origin: left center;
+  user-select: none;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 240ms ease;
+}
+
+.prose-body.clean-paper .red-num {
+  opacity: 0;
+  width: 0;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Borderless Editorial Margin Notes (Apple Pages / Craft Style)             */
+/* -------------------------------------------------------------------------- */
+
+.margin-note {
+  position: relative;
+  padding: 12px 12px 12px 14px;
+  border-radius: 10px;
+  transition: background-color 200ms ease, opacity 240ms ease;
+}
+
+.margin-note::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  border-radius: 99px;
+  background: transparent;
+  transition: background-color 220ms ease;
+}
+
+.margin-note:hover {
+  background: var(--sidebar-row-hover);
+}
+
+.margin-note.is-active {
+  background: var(--vermilion-soft);
+}
+
+.margin-note.is-active::before {
+  background: var(--vermilion);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Dynamic-Island Morphing Voice Pill -> 3-Tier Polishing Sheet              */
+/* -------------------------------------------------------------------------- */
+
+.voice-island {
+  transition:
+    width 420ms var(--ease-spring),
+    border-radius 420ms var(--ease-spring),
+    transform 380ms var(--ease-spring),
+    opacity 240ms ease;
+  transform-origin: center bottom;
+}
+
+.voice-island.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, 24px) scale(0.9);
+  pointer-events: none;
+}
+
+.voice-island.is-recording {
+  width: 268px;
+  border-radius: 9999px;
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.voice-island.is-processing {
+  width: 248px;
+  border-radius: 9999px;
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.voice-island.is-preview {
+  width: min(468px, calc(100% - 24px));
+  border-radius: 22px;
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.wave-bar {
+  width: 2.5px;
+  border-radius: 99px;
+  background: var(--vermilion);
+  transition: height 95ms ease-out;
+}
+
+@keyframes breath-dot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
+}
+
+.rec-dot {
+  animation: breath-dot 1.4s ease-in-out infinite;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Spring Popovers, Spotlight Overlay & Selection Glass Bubble               */
+/* -------------------------------------------------------------------------- */
+
+.spring-pop {
+  transition: opacity 220ms ease, transform 300ms var(--ease-spring);
+}
+
+.spring-pop.is-closed {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.965);
+  pointer-events: none;
+}
+
+.spring-pop.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.spotlight-backdrop {
+  transition: opacity 240ms ease;
+}
+
+.spotlight-backdrop.is-closed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.spotlight-backdrop.is-closed .spotlight-panel {
+  transform: translateY(-10px) scale(0.96);
+  opacity: 0;
+}
+
+.spotlight-panel {
+  transition: transform 340ms var(--ease-spring), opacity 220ms ease;
+}
+
+.sel-bubble {
+  transition: opacity 160ms ease, transform 220ms var(--ease-bouncy);
+}
+
+.sel-bubble.is-closed {
+  opacity: 0;
+  transform: translate(-50%, 6px) scale(0.92);
+  pointer-events: none;
+}
+
+.sel-bubble.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Subtle Native Form Inputs & Delicate Scrollbars                           */
+/* -------------------------------------------------------------------------- */
+
+.calm-input {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.calm-input:focus {
+  border-color: var(--hairline-strong);
+  background: var(--sidebar-row-hover);
+}
+
+.calm-input::placeholder {
+  color: var(--ink-3);
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--hairline-strong);
+  border-radius: 99px;
+}
+
+/* Mobile bottom safe area */
+.mobile-safe-bottom {
+  bottom: max(18px, calc(12px + env(safe-area-inset-bottom, 0px)));
+}

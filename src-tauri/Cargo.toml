@@ -1,0 +1,26 @@
+[package]
+name = "use-my-pen"
+version = "0.1.0"
+description = "克制、轻便、本地优先、跨 Windows / macOS / Android 的小说写作软件"
+authors = ["bernardleex526"]
+edition = "2021"
+
+[workspace]
+members = ["crates/pen_core"]
+
+[lib]
+name = "use_my_pen_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+base64 = "0.22"
+pen_core = { path = "crates/pen_core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-sql = { version = "2", features = ["sqlite"] }

@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// use-my-pen — Strict single-owner Cloud Firestore security rules
+//
+// Deployment:
+//   firebase deploy --only firestore:rules
+//
+// Recommended personal hardening steps in Firebase Console:
+//   1. Create your single personal account under Authentication -> Users.
+//   2. Disable public self-signup (or restrict new signups in Identity Platform / Auth settings).
+//   3. Copy your sole user UID and uncomment the hard-pinned OWNER_UID check in isOwner() below,
+//      then re-deploy these rules so even a mistakenly created second Auth account is denied.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid;
+      // Defense-in-depth: once your sole personal Firebase Auth account is created,
+      // replace the placeholder below with your UID and uncomment this line:
+      //   && request.auth.uid == 'REPLACE_WITH_YOUR_OWNER_UID';
+    }
+
+    // Never allow plaintext API keys to be persisted anywhere in Firestore.
+    // API keys must only be synced via client-side AES-256-GCM E2EE ciphertext in /users/{uid}/vault/api_keys.
+    function hasNoPlaintextApiKeys(data) {
+      return !('deepseekApiKey' in data)
+        && !('geminiApiKey' in data)
+        && !('openaiApiKey' in data);
+    }
+
+    // Strict personal namespace: /users/{uid} and all nested books, chapters, notes,
+    // annotations, inbox items, snapshots, critiques, personas, settings, and encrypted vault.
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && hasNoPlaintextApiKeys(request.resource.data);
+
+      match /{document=**} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoPlaintextApiKeys(request.resource.data);
+      }
+    }
+
+    // Default deny everything outside the authenticated owner's namespace.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
